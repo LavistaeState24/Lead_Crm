@@ -1,0 +1,56 @@
+# ===== Dependencies (yahi 10k changes ka reason hota hai) =====
+node_modules/
+**/node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.pnpm-store/
+
+# ===== Build / cache =====
+dist/
+build/
+.vite/
+.cache/
+.parcel-cache/
+.next/
+coverage/
+
+# ===== Supabase CLI local files =====
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+.supabase/
+
+# ===== Secrets (tokens, service_role key KABHI commit mat karna) =====
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# ===== Logs =====
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+# ===== Editor =====
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ===== Zips / backups =====
+*.zip
+*.rar
+*.bak
