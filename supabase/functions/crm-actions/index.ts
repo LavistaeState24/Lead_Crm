@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     // ---------------- LOGIN ----------------
     if (a === "login") {
       const { data: u } = await db.from("lc_team").select("*").eq("pin", String(b.pin ?? "")).eq("active", true).maybeSingle();
-      if (!u) return json({ error: "Galat PIN" }, 401);
+      if (!u) return json({ error: "incorrect PIN" }, 401);
       return json({ token: await makeToken(u), user: { id: u.id, name: u.name, role: u.role } });
     }
 
