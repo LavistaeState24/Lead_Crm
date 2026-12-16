@@ -10,6 +10,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -91,14 +92,28 @@
 
   <!-- ============== APP ============== -->
   <div id="app" class="hidden">
-    <aside>
-      <div class="logo">LAVISTA <b>CRM</b></div>
-      <nav id="nav"></nav>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-mark" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
+        <span class="sidebar-brand-text">
+          <span class="sidebar-brand-name">LAVISTA <b>CRM</b></span>
+          <span class="sidebar-brand-caption">LEAD MANAGEMENT</span>
+        </span>
+      </div>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav id="nav" aria-label="Main navigation"></nav>
       <div class="me">
-        <div id="meName" style="font-weight:600;color:#fff"></div>
-        <div id="meRole" class="small"></div>
-        <button class="btn sm ghost" style="color:#d9cbbb;border-color:#5a4535;margin-top:8px"
-          onclick="logout()">Logout</button>
+        <div class="sidebar-user">
+          <span class="sidebar-user-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+          <span class="sidebar-user-details">
+            <span id="meName" class="sidebar-user-name"></span>
+            <span id="meRole" class="sidebar-user-role"></span>
+          </span>
+        </div>
+        <button class="sidebar-logout" type="button" onclick="logout()">
+          <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
     <main>
