@@ -58,12 +58,12 @@ async function boot(){
   if (DEMO) $("#demoBadge").classList.remove("hidden");
   $("#clientSel").innerHTML = `<option value="">All Clients</option>` + state.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   $("#clientSel").value = state.client;
-  const pages = [["dashboard","📊","Dashboard"],["leads","👥","Leads"],["followups","🔥","Follow-ups"],["visits","📅","Site Visits"]];
-  if (state.me.role==="admin") pages.push(["clients","🏢","Clients & Projects"],["team","🧑‍💼","Team"],["setup","⚙️","Setup Guide"]);
-  $("#nav").innerHTML = pages.map(([k,i,l])=>`<button data-p="${k}" onclick="go('${k}')">${i} ${l}</button>`).join("");
+  const pages = [["dashboard","fa-gauge-high","Dashboard"],["leads","fa-users","Leads"],["followups","fa-phone-volume","Follow-ups"],["visits","fa-calendar-check","Site Visits"]];
+  if (state.me.role==="admin") pages.push(["clients","fa-building","Clients & Projects"],["team","fa-user-group","Team"],["setup","fa-book-open","Setup Guide"]);
+  $("#nav").innerHTML = pages.map(([k,icon,label])=>`<button type="button" class="nav-link" data-p="${k}" onclick="go('${k}')"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></button>`).join("");
   go(state.page);
 }
-function go(p){ state.page=p; state.sel.clear(); document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p)); refresh(); }
+function go(p){ state.page=p; state.sel.clear(); document.querySelectorAll("#nav button").forEach(b=>{ const active=b.dataset.p===p; b.classList.toggle("active",active); if(active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); }); refresh(); }
 
 async function refresh(){
   const titles={dashboard:"Dashboard",leads:"Leads",followups:"Aaj ke Follow-ups",visits:"Site Visits",clients:"Clients & Projects",team:"Team",setup:"Setup Guide"};
