@@ -1,56 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lavista Lead CRM</title>
-<meta name="claude:search" content="A real estate lead management CRM with a PIN login, dashboard of lead funnel and junk ratio per client, a leads table with bulk junk marking, a lead drawer with WhatsApp chat, call log and site visit booking, and admin screens for clients, projects and telecallers. Dark brown and gold sidebar on a warm light background. Similar to a telecalling CRM or lead tracker.">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lavista Lead CRM</title>
+  <meta name="claude:search"
+    content="A real estate lead management CRM with a PIN login, dashboard of lead funnel and junk ratio per client, a leads table with bulk junk marking, a lead drawer with WhatsApp chat, call log and site visit booking, and admin screens for clients, projects and telecallers. Dark brown and gold sidebar on a warm light background. Similar to a telecalling CRM or lead tracker.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
-<!-- ============== LOGIN ============== -->
-<div id="login">
-  <div class="login-card">
-    <div class="logo">LAVISTA <b>LEAD CRM</b></div>
-    <div class="mute small" style="margin-top:6px">Meta Leads · WhatsApp Bot · Telecalling</div>
-    <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autofocus>
-    <button class="btn gold" style="width:100%;padding:12px" onclick="doLogin()">Login</button>
-    <div id="loginErr" style="color:var(--red);font-size:13px;margin-top:10px"></div>
-    <div class="demo-note" id="demoNote"></div>
-  </div>
-</div>
+  <!-- ============== LOGIN ============== -->
 
-<!-- ============== APP ============== -->
-<div id="app" class="hidden">
-  <aside>
-    <div class="logo">LAVISTA <b>CRM</b></div>
-    <nav id="nav"></nav>
-    <div class="me"><div id="meName" style="font-weight:600;color:#fff"></div><div id="meRole" class="small"></div>
-      <button class="btn sm ghost" style="color:#d9cbbb;border-color:#5a4535;margin-top:8px" onclick="logout()">Logout</button></div>
-  </aside>
-  <main>
-    <div class="top">
-      <h1 id="pageTitle">Dashboard</h1>
-      <span id="demoBadge" class="demo-badge hidden">DEMO MODE — sample data</span>
-      <select class="in" id="clientSel" onchange="state.client=this.value;refresh()"></select>
-      <button class="btn ghost sm" onclick="refresh()">⟳ Refresh</button>
+  <div id="login" class="login-wrapper">
+
+    <div class="login-container">
+
+      <!-- LEFT BRAND PANEL -->
+      <div class="login-visual">
+        <!-- <div class="visual-brand">
+          <div class="brand-logo">LAVISTA<span>.</span></div>
+          <div class="brand-caption">LEAD MANAGEMENT SYSTEM</div>
+        </div> -->
+
+        <div class="visual-content">
+          <div class="visual-tag">REAL ESTATE GROWTH PLATFORM</div>
+
+          <h1>
+            Every Lead.<br>
+            Every Follow-up.<br>
+            <span>Every Opportunity.</span>
+          </h1>
+
+          <p>
+            Manage your clients, track enquiries,
+            organize follow-ups and turn opportunities
+            into successful conversions.
+          </p>
+        </div>
+
+        <div class="visual-footer">
+          <span>01 — LEAD MANAGEMENT</span>
+          <span>02 — PERFORMANCE TRACKING</span>
+        </div>
+      </div>
+
+      <!-- RIGHT LOGIN PANEL -->
+      <div class="login-panel">
+
+        <div class="login-content">
+
+          <div class="welcome-label">WELCOME BACK</div>
+
+          <h2>Sign in to your account</h2>
+
+          <div class="login-form">
+
+            <label for="pin">Enter your Pin</label>
+
+            <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Enter your 6-digit PIN"
+              autocomplete="current-password" autofocus>
+
+            <div id="loginErr" class="login-error"></div>
+
+            <button class="login-submit" onclick="doLogin()">
+              <span>Login</span>
+            </button>
+
+          </div>
+
+          <div class="login-security">
+            <span>🔒</span>
+            Your workspace is protected and secure.
+          </div>
+
+          <div class="demo-note" id="demoNote"></div>
+
+        </div>
+
+      </div>
+
     </div>
-    <div id="view"></div>
-  </main>
-</div>
+  </div>
 
-<div id="shade" class="hidden" onclick="closeDrawer()"></div>
-<div id="drawer"></div>
-<div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
-<div id="toast" class="hidden"></div>
 
-<!-- Order zaroori hai: config → app → demo -->
-<script src="js/config.js"></script>
-<script src="js/app.js"></script>
-<script src="js/demo.js"></script>
+  <!-- ============== APP ============== -->
+  <div id="app" class="hidden">
+    <aside>
+      <div class="logo">LAVISTA <b>CRM</b></div>
+      <nav id="nav"></nav>
+      <div class="me">
+        <div id="meName" style="font-weight:600;color:#fff"></div>
+        <div id="meRole" class="small"></div>
+        <button class="btn sm ghost" style="color:#d9cbbb;border-color:#5a4535;margin-top:8px"
+          onclick="logout()">Logout</button>
+      </div>
+    </aside>
+    <main>
+      <div class="top">
+        <h1 id="pageTitle">Dashboard</h1>
+        <span id="demoBadge" class="demo-badge hidden">DEMO MODE — sample data</span>
+        <select class="in" id="clientSel" onchange="state.client=this.value;refresh()"></select>
+        <button class="btn ghost sm" onclick="refresh()">⟳ Refresh</button>
+      </div>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <div id="shade" class="hidden" onclick="closeDrawer()"></div>
+  <div id="drawer"></div>
+  <div id="modal" class="hidden">
+    <div class="box" id="modalBox"></div>
+  </div>
+  <div id="toast" class="hidden"></div>
+
+  <!-- Order zaroori hai: config → app → demo -->
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/demo.js"></script>
 </body>
+
 </html>

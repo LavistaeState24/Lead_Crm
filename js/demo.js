@@ -67,7 +67,7 @@ async function demoApi(a,b){
   const visible=l=>me.role==="admin"||((!me.cids?.length||me.cids.includes(l.client_id))&&(!l.assigned_to||l.assigned_to===me.id));
   const strip=t=>({...t,pin:undefined});
   switch(a){
-    case "login":{const u=D.team.find(t=>t.pin===String(b.pin)&&t.active); if(!u) throw new Error("Galat PIN (demo: admin 1234, telecaller 1111)"); state.me={id:u.id,name:u.name,role:u.role,cids:u.client_ids}; return {token:"demo",user:state.me};}
+    case "login":{const u=D.team.find(t=>t.pin===String(b.pin)&&t.active); if(!u) throw new Error("incorrect PIN (demo: admin 1234, telecaller 1111)"); state.me={id:u.id,name:u.name,role:u.role,cids:u.client_ids}; return {token:"demo",user:state.me};}
     case "bootstrap": return {me, clients:D.clients.filter(c=>me.role==="admin"||!me.cids?.length||me.cids.includes(c.id)), projects:D.projects, team:D.team.map(strip)};
     case "leads": return {leads:D.leads.filter(l=>(!b.client_id||l.client_id===b.client_id)&&visible(l)).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))};
     case "lead_detail":{const l=D.leads.find(x=>x.id===b.id); return {lead:l,activities:D.acts.filter(x=>x.lead_id===b.id).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)),messages:D.msgs.filter(x=>x.lead_id===b.id).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at)),visits:D.visits.filter(v=>v.lead_id===b.id),capi:D.capi.filter(x=>x.lead_id===b.id).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))};}
