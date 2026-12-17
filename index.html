@@ -93,7 +93,7 @@
 
   <!-- ============== APP ============== -->
   <div id="app" class="hidden">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar" aria-label="Main sidebar">
       <div class="sidebar-brand">
         <span class="sidebar-brand-mark" aria-hidden="true"><i class="fa-solid fa-building"></i></span>
         <span class="sidebar-brand-text">
@@ -117,13 +117,21 @@
         </button>
       </div>
     </aside>
+    <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
     <main>
-      <div class="top">
-        <h1 id="pageTitle">Dashboard</h1>
-        <span id="demoBadge" class="demo-badge hidden">DEMO MODE — sample data</span>
-        <select class="in" id="clientSel" onchange="state.client=this.value;refresh()"></select>
-        <button class="btn ghost sm" onclick="refresh()">⟳ Refresh</button>
-      </div>
+      <header class="top app-header">
+        <div class="header-title">
+          <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+          </button>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="header-actions">
+          <span id="demoBadge" class="demo-badge hidden">DEMO MODE — sample data</span>
+          <select class="in" id="clientSel" aria-label="Filter by client" onchange="state.client=this.value;refresh()"></select>
+          <button class="btn ghost sm header-refresh" type="button" onclick="refresh()"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span>Refresh</span></button>
+        </div>
+      </header>
       <div id="view"></div>
     </main>
   </div>

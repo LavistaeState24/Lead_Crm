@@ -50,6 +50,44 @@ async function doLogin() {
 function logout() { try { sessionStorage.removeItem("lc_session") } catch (e) { } location.reload() }
 $("#pin").addEventListener("keydown", e => { if (e.key === "Enter") doLogin() });
 
+function isMobileSidebar() { return window.matchMedia("(max-width: 760px)").matches }
+function updateSidebarControls() {
+  const app = $("#app"), sidebar = $("#sidebar"), toggle = $("#sidebarToggle");
+  const mobile = isMobileSidebar();
+  const expanded = mobile ? app.classList.contains("sidebar-open") : !app.classList.contains("sidebar-collapsed");
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.setAttribute("aria-label", mobile ? (expanded ? "Close navigation" : "Open navigation") : (expanded ? "Collapse sidebar" : "Expand sidebar"));
+  toggle.querySelector("i").className = `fa-solid ${mobile && expanded ? "fa-xmark" : "fa-bars"}`;
+  sidebar.setAttribute("aria-hidden", String(mobile && !expanded));
+  sidebar.inert = mobile && !expanded;
+}
+function toggleSidebar() {
+  const app = $("#app");
+  if (isMobileSidebar()) app.classList.toggle("sidebar-open");
+  else app.classList.toggle("sidebar-collapsed");
+  updateSidebarControls();
+}
+function closeSidebar(returnFocus = true) {
+  if (!isMobileSidebar() || !$("#app").classList.contains("sidebar-open")) return;
+  $("#app").classList.remove("sidebar-open");
+  updateSidebarControls();
+  if (returnFocus) $("#sidebarToggle").focus();
+}
+$("#sidebarToggle").addEventListener("click", toggleSidebar);
+$("#sidebarBackdrop").addEventListener("click", () => closeSidebar());
+$("#nav").addEventListener("click", event => {
+  if (event.target.closest("button")) closeSidebar();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeSidebar();
+});
+window.addEventListener("resize", () => {
+  if (isMobileSidebar()) $("#app").classList.remove("sidebar-collapsed");
+  else $("#app").classList.remove("sidebar-open");
+  updateSidebarControls();
+});
+updateSidebarControls();
+
 async function boot() {
   const j = await api("bootstrap");
   Object.assign(state, { clients: j.clients, projects: j.projects || [], team: j.team || [] });
@@ -61,14 +99,14 @@ async function boot() {
   $("#clientSel").value = state.client;
   const pages = [["dashboard", "fa-gauge-high", "Dashboard"], ["leads", "fa-users", "Leads"], ["followups", "fa-phone-volume", "Follow-ups"], ["visits", "fa-calendar-check", "Site Visits"]];
   if (state.me.role === "admin") pages.push(["clients", "fa-building", "Clients & Projects"], ["team", "fa-user-group", "Team"], ["setup", "fa-book-open", "Setup Guide"]);
-  $("#nav").innerHTML = pages.map(([k, icon, label]) => `<button type="button" class="nav-link" data-p="${k}" onclick="go('${k}')"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></button>`).join("");
+  $("#nav").innerHTML = pages.map(([k, icon, label]) => `<button type="button" class="nav-link" data-p="${k}" title="${label}" aria-label="${label}" onclick="go('${k}')"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></button>`).join("");
   go(state.page);
 }
 function go(p) { state.page = p; state.sel.clear(); document.querySelectorAll("#nav button").forEach(b => { const active = b.dataset.p === p; b.classList.toggle("active", active); if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); refresh(); }
 
 async function refresh() {
   destroyClientsDataTable();
-  const titles = { dashboard: "Dashboard", leads: "Leads", followups: "Aaj ke Follow-ups", visits: "Site Visits", clients: "Clients & Projects11", team: "Team", setup: "Setup Guide" };
+  const titles = { dashboard: "Dashboard", leads: "Leads", followups: "Aaj ke Follow-ups", visits: "Site Visits", clients: "Clients & Projects", team: "Team", setup: "Setup Guide" };
   $("#pageTitle").textContent = titles[state.page];
   $("#view").innerHTML = `<div class="empty">Loading…</div>`;
   if (["dashboard", "leads", "followups"].includes(state.page)) {
@@ -359,8 +397,9 @@ function renderClients() {
       </div></td>
     </tr>`;
   }).join("");
-  $("#view").innerHTML = `<div class="clients-page-header">
-    <div><h2>Clients &amp; Projects</h2><p>Manage client connections, project details, and lead sources.</p></div>
+  $("#view").innerHTML = `
+  <div class="clients-page-header">
+    <div><p>Manage client connections, project details, and lead sources.</p></div>
     <button type="button" class="btn gold" onclick="clientModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Add client</span></button>
   </div>
   <div class="kpis clients-summary">
