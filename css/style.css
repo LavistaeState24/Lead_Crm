@@ -658,6 +658,557 @@ textarea.in {
   margin-top: 2px
 }
 
+.clients-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px
+}
+
+.clients-page-header h2 {
+  margin: 0;
+  font-size: 21px
+}
+
+.clients-page-header p,
+.clients-table-heading p,
+.client-project-heading p {
+  margin: 5px 0 0;
+  color: var(--mute);
+  font-size: 12px
+}
+
+.clients-page-header .btn,
+.client-row-actions .btn,
+.client-project-heading .btn,
+.client-project-table .btn,
+.client-settings-modal .btn,
+.project-settings-modal .btn,
+.team-page .btn,
+.team-settings-modal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+  white-space: nowrap
+}
+
+.client-row-actions .btn.sm,
+.client-project-heading .btn.sm,
+.client-project-table .btn.sm,
+.client-settings-modal .btn.sm,
+.project-settings-modal .btn.sm,
+.team-page .btn.sm,
+.team-settings-modal .btn.sm {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 11.5px
+}
+
+.clients-page-header .btn.gold,
+.client-project-heading .btn.gold,
+.client-settings-modal .btn.gold,
+.project-settings-modal .btn.gold,
+.team-page .btn.gold,
+.team-settings-modal .btn.gold {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--brown)
+}
+
+.clients-page-header .btn.gold:hover,
+.client-project-heading .btn.gold:hover,
+.client-settings-modal .btn.gold:hover,
+.project-settings-modal .btn.gold:hover,
+.team-page .btn.gold:hover,
+.team-settings-modal .btn.gold:hover {
+  border-color: #b68d36;
+  background: #b68d36;
+  box-shadow: 0 3px 8px rgba(43, 29, 20, .12);
+  transform: translateY(-1px)
+}
+
+.client-row-actions .btn.ghost,
+.client-project-table .btn.ghost,
+.client-settings-modal .btn.ghost,
+.project-settings-modal .btn.ghost,
+.team-page .btn.ghost,
+.team-settings-modal .btn.ghost {
+  border-color: var(--line);
+  background: #fff;
+  color: #554a40
+}
+
+.client-row-actions .btn.ghost:hover,
+.client-project-table .btn.ghost:hover,
+.client-settings-modal .btn.ghost:hover,
+.project-settings-modal .btn.ghost:hover,
+.team-page .btn.ghost:hover,
+.team-settings-modal .btn.ghost:hover {
+  border-color: #d7cdbf;
+  background: #faf8f4;
+  color: var(--brown);
+  transform: translateY(-1px)
+}
+
+.client-settings-modal .btn.red,
+.project-settings-modal .btn.red,
+.team-settings-modal .btn.red {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff
+}
+
+.client-settings-modal .btn.red:hover,
+.project-settings-modal .btn.red:hover,
+.team-settings-modal .btn.red:hover {
+  border-color: #a93226;
+  background: #a93226;
+  box-shadow: 0 3px 8px rgba(192, 57, 43, .16);
+  transform: translateY(-1px)
+}
+
+.clients-page-header .btn:active,
+.client-row-actions .btn:active,
+.client-project-heading .btn:active,
+.client-project-table .btn:active,
+.client-settings-modal .btn:active,
+.project-settings-modal .btn:active,
+.team-page .btn:active,
+.team-settings-modal .btn:active {
+  transform: translateY(0);
+  box-shadow: none
+}
+
+.clients-page-header .btn:focus-visible,
+.client-row-actions .btn:focus-visible,
+.client-project-heading .btn:focus-visible,
+.client-project-table .btn:focus-visible,
+.client-settings-modal .btn:focus-visible,
+.project-settings-modal .btn:focus-visible,
+.team-page .btn:focus-visible,
+.team-settings-modal .btn:focus-visible,
+.client-expand-button:focus-visible {
+  outline: 3px solid rgba(201, 162, 75, .5);
+  outline-offset: 2px
+}
+
+.client-settings-modal .btn i,
+.project-settings-modal .btn i,
+.client-row-actions .btn i,
+.client-project-heading .btn i,
+.client-project-table .btn i {
+  font-size: 11px
+}
+
+.client-modal-actions,
+.project-modal-actions,
+.team-modal-actions {
+  gap: 9px
+}
+
+.client-settings-modal .btn[disabled],
+.project-settings-modal .btn[disabled],
+.team-page .btn[disabled],
+.team-settings-modal .btn[disabled] {
+  cursor: not-allowed;
+  opacity: .55;
+  transform: none;
+  box-shadow: none
+}
+
+.clients-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr))
+}
+
+.clients-summary .kpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0
+}
+
+.clients-summary .kpi .v {
+  margin-top: 2px;
+  font-size: 23px
+}
+
+.clients-summary-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: #f5efdf;
+  color: #80621f;
+  font-size: 15px
+}
+
+.clients-summary-icon.is-green {
+  background: #e8f5ed;
+  color: #277446
+}
+
+.clients-summary-icon.is-amber {
+  background: #fff3dc;
+  color: #986414
+}
+
+.clients-summary-icon.is-blue {
+  background: #eaf2ff;
+  color: #315d9a
+}
+
+.clients-table-card {
+  padding: 0;
+  overflow: hidden
+}
+
+.clients-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px
+}
+
+.clients-table-heading h3 {
+  margin: 0;
+  font-size: 15px
+}
+
+.clients-table-card .dt-container {
+  color: var(--ink);
+  font-size: 12px
+}
+
+.clients-table-card .dt-layout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 20px
+}
+
+.clients-table-card .dt-layout-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+
+.clients-table-card .dt-search,
+.clients-table-card .dt-length {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mute);
+  font-size: 12px
+}
+
+.clients-table-card .dt-search input,
+.clients-table-card .dt-length select {
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit
+}
+
+.clients-table-card .dt-search input {
+  width: min(230px, 42vw)
+}
+
+.clients-table-card .dt-search input:focus,
+.clients-table-card .dt-length select:focus {
+  border-color: var(--gold);
+  outline: 3px solid rgba(201, 162, 75, .17)
+}
+
+.clients-table-card .dt-info {
+  color: var(--mute);
+  font-size: 12px
+}
+
+.clients-table-card .dt-paging {
+  display: flex;
+  align-items: center;
+  gap: 4px
+}
+
+.clients-table-card .dt-paging .dt-paging-button {
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0 1px;
+  padding: 5px 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: var(--ink) !important
+}
+
+.clients-table-card .dt-paging .dt-paging-button.current {
+  border-color: var(--brown) !important;
+  background: var(--brown) !important;
+  color: var(--ink) !important
+}
+
+.clients-table-card .dt-paging .dt-paging-button:hover:not(.disabled) {
+  border-color: var(--gold) !important;
+  background: #fbf5e8 !important;
+  color: var(--brown) !important
+}
+
+.clients-table-card .dt-paging .dt-paging-button.disabled {
+  opacity: .45
+}
+
+.clients-table-wrap {
+  overflow-x: auto
+}
+
+.clients-table {
+  min-width: 820px
+}
+
+.clients-table th {
+  padding: 12px 14px;
+  background: #fbf8f3;
+  color: #75695f;
+  font-size: 10px;
+  letter-spacing: .5px;
+  text-transform: uppercase
+}
+
+.clients-table td {
+  padding: 13px 14px;
+  border-bottom-color: #f0ebe4
+}
+
+.clients-table tbody tr:hover td {
+  background: #fcfaf7
+}
+
+.client-name-cell,
+.client-row-actions,
+.client-integration-list {
+  display: flex;
+  align-items: center
+}
+
+.client-name-cell {
+  gap: 10px;
+  min-width: 200px
+}
+
+.client-expand-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mute);
+  transition: background .16s ease, color .16s ease, transform .16s ease
+}
+
+.client-expand-button:hover,
+.client-expand-button.is-expanded {
+  border-color: #e4d3a7;
+  background: #fbf5e8;
+  color: var(--brown)
+}
+
+.client-expand-button.is-expanded i {
+  transform: rotate(90deg)
+}
+
+.client-expand-button i {
+  transition: transform .16s ease
+}
+
+.client-name-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0
+}
+
+.client-name-details b {
+  font-size: 12.5px
+}
+
+.client-name-details span {
+  color: var(--mute);
+  font-size: 10.5px
+}
+
+.client-project-count,
+.client-status-badge,
+.client-integration-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap
+}
+
+.client-project-count {
+  min-width: 28px;
+  min-height: 26px;
+  padding: 0 8px;
+  background: #f5f2ee;
+  color: var(--ink)
+}
+
+.client-status-badge,
+.client-integration-badge {
+  padding: 5px 8px
+}
+
+.client-status-badge.is-active,
+.client-integration-badge.is-connected {
+  background: #e8f5ed;
+  color: #277446
+}
+
+.client-status-badge.is-inactive {
+  background: #f1efed;
+  color: #75695f
+}
+
+.client-integration-list {
+  flex-wrap: wrap;
+  gap: 5px
+}
+
+.client-integration-badge.is-incomplete {
+  background: #fff3dc;
+  color: #986414
+}
+
+.client-row-actions {
+  gap: 6px
+}
+
+.client-project-panel {
+  padding: 16px 18px;
+  border-top: 1px solid #eee7dc;
+  background: #fcfaf7
+}
+
+.client-project-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px
+}
+
+.client-project-heading h4 {
+  margin: 0;
+  font-size: 13px
+}
+
+.client-project-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff
+}
+
+.client-project-table {
+  min-width: 860px
+}
+
+.client-project-table th {
+  padding: 10px 12px;
+  background: #f7f4ef;
+  color: var(--mute);
+  font-size: 10px;
+  text-transform: uppercase
+}
+
+.client-project-table td {
+  padding: 11px 12px;
+  font-size: 12px
+}
+
+.project-detail-line {
+  display: block;
+  margin-top: 4px;
+  color: var(--mute);
+  font-size: 10.5px
+}
+
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b3028;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none
+}
+
+.project-link:hover {
+  text-decoration: underline
+}
+
+.project-form-id {
+  display: inline-block;
+  max-width: 140px;
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f5f2ee;
+  color: #655b52;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap
+}
+
+.project-not-set {
+  color: #9a8f84;
+  font-size: 10.5px
+}
+
+.client-project-empty {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 18px;
+  border: 1px dashed #ded5c9;
+  border-radius: 10px;
+  color: var(--mute);
+  font-size: 12px
+}
+
+.client-project-empty i {
+  color: var(--gold)
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -680,6 +1231,10 @@ textarea.in {
 @media(max-width:1000px) {
   .grid2 {
     grid-template-columns: 1fr
+  }
+
+  .clients-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
   }
 }
 
@@ -948,8 +1503,11 @@ tr.click:hover td {
 
 .form-grid label {
   font-size: 12px;
-  color: var(--mute);
-  display: block
+   color: var(--mute);
+    display: block;
+    font-weight: 800;
+    margin-bottom:10px;
+
 }
 
 .form-grid .full {
@@ -1081,5 +1639,41 @@ tr.click:hover td {
 
   main {
     padding: 14px
+  }
+
+  .clients-page-header {
+    align-items: flex-start
+  }
+
+  .clients-page-header .btn {
+    flex: 0 0 auto
+  }
+
+  .clients-table-card .dt-layout-row {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px
+  }
+
+  .clients-table-card .dt-layout-cell {
+    width: 100%;
+    justify-content: space-between
+  }
+
+  .clients-table-card .dt-search {
+    justify-content: space-between;
+    width: 100%
+  }
+
+  .clients-table-card .dt-search input {
+    width: min(220px, 58vw)
+  }
+
+  .clients-table-heading {
+    padding: 16px 14px 12px
+  }
+
+  .client-project-panel {
+    padding: 13px
   }
 }
