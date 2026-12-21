@@ -194,7 +194,7 @@ function drawTable() {
      <select class="in" id="bulkReason" style="width:auto">${JUNK_REASONS.map(r => `<option>${r}</option>`).join("")}</select>
      <button class="btn red sm" onclick="bulk('junk')">Mark Junk → Meta</button>
      <button class="btn ghost sm" onclick="bulk('not_interested')">Not Interested</button>
-     <button class="btn ghost sm" onclick="state.sel.clear();drawTable()">Clear</button></div>` : "";
+     <button class="btn ghost sm" onclick="state.sel.clear();drawTable()">Clear</button>${state.me.role === "admin" ? `<button class="btn red sm" onclick="bulkDelete()">🗑 Delete</button>` : ""}</div>` : "";
   const now = new Date();
   $("#ltable").innerHTML = `<tr><th><input type="checkbox" onchange="rowsAll(this.checked)"></th><th>Lead</th><th>Phone</th><th>Client / Project</th><th>Campaign / Ad</th><th>Status</th><th>Telecaller</th><th>Aayi</th></tr>` +
     (rows.length ? rows.slice(0, 500).map(l => `<tr class="click" onclick="openLead('${l.id}')">
@@ -206,6 +206,18 @@ function drawTable() {
      <td>${pill(l.status)}</td><td class="small">${l.assigned_to ? esc(tName(l.assigned_to)) : '<span class="mute">—</span>'}</td>
      <td class="small mute">${fmt(l.created_at)}</td></tr>`).join("") : `<tr><td colspan=8 class="empty">Koi lead nahi</td></tr>`);
 }
+// ---------------- LEAD ACTIONS ---------------- to delete a lead, we need to delete its calls, WhatsApp messages and visits too. So we ask for confirmation.
+
+async function delLead(id) {
+  if (!confirm("Ye lead pakka delete karni hai? Uski calls, WhatsApp chat aur visits bhi delete ho jayengi. Wapas nahi aayegi.")) return;
+  await api("delete", { what: "lead", id }); closeDrawer(); toast("Lead delete ho gayi"); refresh();
+}
+async function bulkDelete() {
+  if (!confirm(`${state.sel.size} Are you sure you want to delete these leads? They will be permanently removed.`)) return;
+  for (const id of state.sel) await api("delete", { what: "lead", id });
+  toast(`${state.sel.size} lead deleted successfully`); state.sel.clear(); refresh();
+}
+
 function rowsAll(v) { filtered().forEach(l => v ? state.sel.add(l.id) : state.sel.delete(l.id)); drawTable() }
 async function bulk(status) {
   const r = await api("bulk_status", { ids: [...state.sel], status, junk_reason: $("#bulkReason")?.value });
@@ -240,6 +252,7 @@ async function openLead(id) {
       <div class="mute small">${esc(cName(l.client_id))} · ${l.source === "meta" ? "Meta Lead Ad" : esc(l.source)} · ${fmt(l.created_at)}</div></div>
     <a class="btn green" href="tel:+${esc(l.phone)}">📞 Call</a>
     <a class="btn ghost" target="_blank" href="https://wa.me/${esc(l.phone)}">WA</a>
+    ${isA ? `<button class="btn red sm" onclick="delLead('${l.id}')">🗑 Delete</button>` : ""}
     <button class="btn ghost" onclick="closeDrawer()">✕</button>
   </div>
   <div class="db">
