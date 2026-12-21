@@ -204,8 +204,13 @@ Deno.serve(async (req) => {
       return json({ token: await makeToken(u), user: { id: u.id, name: u.name, role: u.role } });
     }
 
-    const u = await readToken(req.headers.get("x-crm-token"));
-    if (!u) return json({ error: "Login expired" }, 401);
+    const tokenUser = await readToken(req.headers.get("x-crm-token"));
+    if (!tokenUser) return json({ error: "Login expired" }, 401);
+    const { data: member, error: memberError } = await db.from("lc_team")
+      .select("id,name,role,client_ids,active").eq("id", tokenUser.id).maybeSingle();
+    if (memberError) throw memberError;
+    if (!member?.active) return json({ error: "Login expired" }, 401);
+    const u = { id: member.id, name: member.name, role: member.role, cids: member.client_ids ?? [] };
     const isAdmin = u.role === "admin";
     const adminOnly = () => { if (!isAdmin) throw new Error("Sirf admin ye kar sakta hai"); };
 
