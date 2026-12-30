@@ -47,6 +47,7 @@ $RECYCLE.BIN/
 !.vscode/settings.json
 !.vscode/extensions.json
 .idea/
+.serena/
 *.swp
 *.swo
 
