@@ -1460,7 +1460,7 @@ textarea.in {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
-  /* padding: 16px; */
+  padding: 14px 16px;
   margin-bottom: 16px
 }
 
