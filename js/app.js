@@ -12,6 +12,9 @@ const CAPI_MAP = { new: "Lead", wa_engaged: "wa_engaged", contacted: "contacted"
 
 const state = { token: null, me: null, clients: [], projects: [], team: [], leads: [], client: "", page: "dashboard", sel: new Set(), f: { status: "", q: "", date: "", tc: "" } };
 let clientsDataTable = null;
+let leadsDataTable = null;
+const LEAD_TABLE_COLUMNS = ["Selection", "Lead", "Phone", "Client / Project", "Campaign / Ad", "Status", "Telecaller", "Aayi"];
+const leadColumnVisibility = LEAD_TABLE_COLUMNS.map(() => true);
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -106,6 +109,7 @@ function go(p) { state.page = p; state.sel.clear(); document.querySelectorAll("#
 
 async function refresh() {
   destroyClientsDataTable();
+  destroyLeadsDataTable();
   const titles = { dashboard: "Dashboard", leads: "Leads", followups: "Aaj ke Follow-ups", visits: "Site Visits", clients: "Clients & Projects", team: "Team", setup: "Setup Guide" };
   $("#pageTitle").textContent = titles[state.page];
   $("#view").innerHTML = `<div class="empty">Loading…</div>`;
@@ -164,47 +168,122 @@ function renderDash() {
 
 /* ---------------- LEADS ---------------- */
 function filtered() {
-  const f = state.f, q = f.q.toLowerCase();
+  const f = state.f;
   return state.leads.filter(l => (!f.status || l.status === f.status)
     && (!f.tc || (f.tc === "none" ? !l.assigned_to : l.assigned_to === f.tc))
-    && (!q || [l.name, l.phone, l.email, l.city, l.campaign_name, l.ad_name].join(" ").toLowerCase().includes(q))
     && (!f.date || new Date(l.created_at) >= cutoff(f.date)));
 }
 function cutoff(k) { if (k === "today") { const d = new Date(); d.setHours(0, 0, 0, 0); return d } return new Date(Date.now() - ({ "7d": 7, "30d": 30 }[k]) * 864e5) }
 function renderLeads() {
-  const rows = filtered();
   const isA = state.me.role === "admin";
   $("#view").innerHTML = `
   <div class="filters">
-    <input class="in" style="width:220px" placeholder="🔍 Name / phone / campaign" value="${esc(state.f.q)}" oninput="state.f.q=this.value;drawTable()">
     <select class="in" onchange="state.f.status=this.value;drawTable()"><option value="">All Status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${state.f.status === k ? "selected" : ""}>${v.l}</option>`).join("")}</select>
-    <select class="in" onchange="state.f.date=this.value;drawTable()"><option value="">All time</option><option value="today">Today</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select>
-    ${isA ? `<select class="in" onchange="state.f.tc=this.value;drawTable()"><option value="">All Telecallers</option><option value="none">Unassigned</option>${state.team.filter(t => t.role === "telecaller").map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>` : ""}
+    <select class="in" onchange="state.f.date=this.value;drawTable()"><option value="" ${state.f.date === "" ? "selected" : ""}>All time</option><option value="today" ${state.f.date === "today" ? "selected" : ""}>Today</option><option value="7d" ${state.f.date === "7d" ? "selected" : ""}>Last 7 days</option><option value="30d" ${state.f.date === "30d" ? "selected" : ""}>Last 30 days</option></select>
+    ${isA ? `<select class="in" onchange="state.f.tc=this.value;drawTable()"><option value="" ${state.f.tc === "" ? "selected" : ""}>All Telecallers</option><option value="none" ${state.f.tc === "none" ? "selected" : ""}>Unassigned</option>${state.team.filter(t => t.role === "telecaller").map(t => `<option value="${t.id}" ${state.f.tc === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>` : ""}
     <span style="flex:1"></span>
+    <details class="leads-column-picker">
+      <summary class="btn ghost sm">Columns</summary>
+      <div class="leads-column-options">${LEAD_TABLE_COLUMNS.map((column, index) => index === 0 ? "" : `<label><input type="checkbox" ${leadColumnVisibility[index] ? "checked" : ""} onchange="setLeadColumnVisible(${index},this.checked)"> ${column}</label>`).join("")}</div>
+    </details>
     <button class="btn ghost sm" onclick="exportCSV()">⬇ Excel/CSV</button>
     <button class="btn gold sm" onclick="addLeadModal()">+ Add Lead</button>
   </div>
   <div id="bulk"></div>
-  <div class="card" style="padding:0;overflow:auto"><table id="ltable"></table></div>`;
+  <section class="card leads-table-card" aria-label="Leads table"><table id="ltable" class="leads-table"></table></section>`;
   drawTable();
 }
 function drawTable() {
   const rows = filtered();
-  $("#bulk").innerHTML = state.sel.size ? `<div class="bulk"><b>${state.sel.size} selected</b>
-     <select class="in" id="bulkReason" style="width:auto">${JUNK_REASONS.map(r => `<option>${r}</option>`).join("")}</select>
-     <button class="btn red sm" onclick="bulk('junk')">Mark Junk → Meta</button>
-     <button class="btn ghost sm" onclick="bulk('not_interested')">Not Interested</button>
-     <button class="btn ghost sm" onclick="state.sel.clear();drawTable()">Clear</button>${state.me.role === "admin" ? `<button class="btn red sm" onclick="bulkDelete()">🗑 Delete</button>` : ""}</div>` : "";
+  const previous = leadsDataTable ? { page: leadsDataTable.page(), length: leadsDataTable.page.len(), search: leadsDataTable.search() } : null;
+  destroyLeadsDataTable();
+  renderBulkActions();
   const now = new Date();
-  $("#ltable").innerHTML = `<tr><th><input type="checkbox" onchange="rowsAll(this.checked)"></th><th>Lead</th><th>Phone</th><th>Client / Project</th><th>Campaign / Ad</th><th>Status</th><th>Telecaller</th><th>Aayi</th></tr>` +
-    (rows.length ? rows.slice(0, 500).map(l => `<tr class="click" onclick="openLead('${l.id}')">
-     <td onclick="event.stopPropagation()"><input type="checkbox" ${state.sel.has(l.id) ? "checked" : ""} onchange="this.checked?state.sel.add('${l.id}'):state.sel.delete('${l.id}');drawTable()"></td>
+  const body = rows.slice(0, 500).map(l => `<tr class="click" data-lead-id="${esc(l.id)}" onclick="openLead('${l.id}')">
+     <td onclick="event.stopPropagation()"><input type="checkbox" aria-label="Select lead ${esc(l.name || l.phone || "")}" ${state.sel.has(l.id) ? "checked" : ""} onchange="selectLead('${l.id}',this.checked)"></td>
      <td><b>${esc(l.name || "—")}</b>${l.next_followup && new Date(l.next_followup) <= now && !["junk", "not_interested", "booked", "lost"].includes(l.status) ? ` <span class="hot">● CALL</span>` : ""}<div class="mute small">${esc(l.city || "")} ${l.budget ? "· " + esc(l.budget) : ""}</div></td>
      <td>${esc(l.phone || "")}</td>
      <td>${esc(cName(l.client_id))}<div class="mute small">${esc(pName(l.project_id))}</div></td>
      <td class="small">${esc(l.campaign_name || l.source)}<div class="mute">${esc(l.ad_name || "")}</div></td>
      <td>${pill(l.status)}</td><td class="small">${l.assigned_to ? esc(tName(l.assigned_to)) : '<span class="mute">—</span>'}</td>
-     <td class="small mute">${fmt(l.created_at)}</td></tr>`).join("") : `<tr><td colspan=8 class="empty">Koi lead nahi</td></tr>`);
+     <td class="small mute" data-order="${l.created_at ? new Date(l.created_at).getTime() : 0}">${fmt(l.created_at)}</td></tr>`).join("");
+  $("#ltable").innerHTML = `<thead><tr><th><input type="checkbox" aria-label="Select all matching leads" onchange="rowsAll(this.checked)"></th>${LEAD_TABLE_COLUMNS.slice(1).map(column => `<th>${column}</th>`).join("")}</tr></thead><tbody>${body}</tbody>`;
+  leadsDataTable = new DataTable("#ltable", {
+    autoWidth: false,
+    pageLength: previous ? previous.length : 10,
+    lengthMenu: [[5, 10, 25, 50, 100], [5, 10, 25, 50, 100]],
+    order: [],
+    pagingType: "simple_numbers",
+    search: { search: previous ? previous.search : state.f.q },
+    columnDefs: [{ targets: 0, orderable: false, searchable: false }],
+    layout: { topStart: "pageLength", topEnd: "search", bottomStart: "info", bottomEnd: "paging" },
+    language: {
+      search: "Search leads:",
+      searchPlaceholder: "Name, phone, campaign...",
+      lengthMenu: "Show _MENU_ leads",
+      info: "Showing _START_ to _END_ of _TOTAL_ leads",
+      infoEmpty: "No leads to show",
+      infoFiltered: "(filtered from _MAX_ total leads)",
+      zeroRecords: "No leads match your search",
+      emptyTable: "Koi lead nahi"
+    }
+  });
+  leadsDataTable.columns().every(function (index) {
+    if (index > 0) this.visible(leadColumnVisibility[index]);
+  });
+  const table = leadsDataTable;
+  table.on("search.dt", () => { if (leadsDataTable === table) state.f.q = table.search(); });
+  table.on("draw.dt", updateLeadTableSelection);
+  if (previous) {
+    const lastPage = Math.max(0, leadsDataTable.page.info().pages - 1);
+    leadsDataTable.page(Math.min(previous.page, lastPage)).draw("page");
+  }
+  updateLeadTableSelection();
+}
+function renderBulkActions() {
+  $("#bulk").innerHTML = state.sel.size ? `<div class="bulk"><b>${state.sel.size} selected</b>
+     <select class="in" id="bulkReason" style="width:auto">${JUNK_REASONS.map(r => `<option>${r}</option>`).join("")}</select>
+     <button class="btn red sm" onclick="bulk('junk')">Mark Junk → Meta</button>
+     <button class="btn ghost sm" onclick="bulk('not_interested')">Not Interested</button>
+     <button class="btn ghost sm" onclick="clearLeadSelection()">Clear</button>${state.me.role === "admin" ? `<button class="btn red sm" onclick="bulkDelete()">🗑 Delete</button>` : ""}</div>` : "";
+}
+function destroyLeadsDataTable() {
+  if (!leadsDataTable) return;
+  const table = leadsDataTable;
+  leadsDataTable = null;
+  table.off("search.dt");
+  table.off("draw.dt");
+  table.destroy();
+}
+function setLeadColumnVisible(index, visible) {
+  leadColumnVisibility[index] = visible;
+  if (leadsDataTable) leadsDataTable.column(index).visible(visible);
+}
+function updateLeadTableSelection() {
+  if (!leadsDataTable) return;
+  const allRows = leadsDataTable.rows().nodes().toArray();
+  allRows.forEach(row => {
+    const checkbox = row.querySelector("input[type=checkbox]");
+    if (checkbox) checkbox.checked = state.sel.has(row.dataset.leadId);
+  });
+  const matchingRows = leadsDataTable.rows({ search: "applied" }).nodes().toArray();
+  const selectedCount = matchingRows.filter(row => state.sel.has(row.dataset.leadId)).length;
+  const selectAll = $("#ltable thead input[type=checkbox]");
+  if (selectAll) {
+    selectAll.checked = matchingRows.length > 0 && selectedCount === matchingRows.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < matchingRows.length;
+  }
+}
+function selectLead(id, selected) {
+  if (selected) state.sel.add(id);
+  else state.sel.delete(id);
+  renderBulkActions();
+  updateLeadTableSelection();
+}
+function clearLeadSelection() {
+  state.sel.clear();
+  renderBulkActions();
+  updateLeadTableSelection();
 }
 // ---------------- LEAD ACTIONS ---------------- to delete a lead, we need to delete its calls, WhatsApp messages and visits too. So we ask for confirmation.
 
@@ -218,14 +297,24 @@ async function bulkDelete() {
   toast(`${state.sel.size} lead deleted successfully`); state.sel.clear(); refresh();
 }
 
-function rowsAll(v) { filtered().forEach(l => v ? state.sel.add(l.id) : state.sel.delete(l.id)); drawTable() }
+function getMatchingTableLeads() {
+  if (!leadsDataTable) return filtered().slice(0, 500);
+  return leadsDataTable.rows({ search: "applied" }).nodes().toArray()
+    .map(row => state.leads.find(l => l.id === row.dataset.leadId))
+    .filter(Boolean);
+}
+function rowsAll(v) {
+  getMatchingTableLeads().forEach(l => v ? state.sel.add(l.id) : state.sel.delete(l.id));
+  renderBulkActions();
+  updateLeadTableSelection();
+}
 async function bulk(status) {
   const r = await api("bulk_status", { ids: [...state.sel], status, junk_reason: $("#bulkReason")?.value });
   toast(`${r.updated} leads updated · Meta ko feedback gaya`); state.sel.clear(); refresh();
 }
 function exportCSV() {
   const cols = ["name", "phone", "email", "city", "budget", "status", "junk_reason", "campaign_name", "ad_name", "created_at"];
-  const rows = filtered().map(l => [...cols.map(c => l[c] ?? ""), cName(l.client_id), pName(l.project_id), tName(l.assigned_to)]);
+  const rows = getMatchingTableLeads().map(l => [...cols.map(c => l[c] ?? ""), cName(l.client_id), pName(l.project_id), tName(l.assigned_to)]);
   const csv = [[...cols, "client", "project", "telecaller"], ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })); a.download = "leads.csv"; a.click();
 }

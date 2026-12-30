@@ -1011,6 +1011,11 @@ textarea.in {
   overflow: hidden
 }
 
+.leads-table-card {
+  padding: 0;
+  overflow-x: auto
+}
+
 .clients-table-heading {
   display: flex;
   align-items: center;
@@ -1023,12 +1028,14 @@ textarea.in {
   font-size: 15px
 }
 
-.clients-table-card .dt-container {
+.clients-table-card .dt-container,
+.leads-table-card .dt-container {
   color: var(--ink);
   font-size: 12px
 }
 
-.clients-table-card .dt-layout-row {
+.clients-table-card .dt-layout-row,
+.leads-table-card .dt-layout-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1038,14 +1045,17 @@ textarea.in {
   padding: 12px 20px
 }
 
-.clients-table-card .dt-layout-cell {
+.clients-table-card .dt-layout-cell,
+.leads-table-card .dt-layout-cell {
   display: flex;
   align-items: center;
   gap: 8px
 }
 
 .clients-table-card .dt-search,
-.clients-table-card .dt-length {
+.clients-table-card .dt-length,
+.leads-table-card .dt-search,
+.leads-table-card .dt-length {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1054,7 +1064,9 @@ textarea.in {
 }
 
 .clients-table-card .dt-search input,
-.clients-table-card .dt-length select {
+.clients-table-card .dt-length select,
+.leads-table-card .dt-search input,
+.leads-table-card .dt-length select {
   min-height: 36px;
   margin: 0;
   padding: 7px 10px;
@@ -1065,22 +1077,27 @@ textarea.in {
   font: inherit
 }
 
-.clients-table-card .dt-search input {
+.clients-table-card .dt-search input,
+.leads-table-card .dt-search input {
   width: min(230px, 42vw)
 }
 
 .clients-table-card .dt-search input:focus,
-.clients-table-card .dt-length select:focus {
+.clients-table-card .dt-length select:focus,
+.leads-table-card .dt-search input:focus,
+.leads-table-card .dt-length select:focus {
   border-color: var(--gold);
   outline: 3px solid rgba(201, 162, 75, .17)
 }
 
-.clients-table-card .dt-info {
+.clients-table-card .dt-info,
+.leads-table-card .dt-info {
   color: var(--mute);
   font-size: 12px
 }
 
-.clients-table-card .dt-paging {
+.clients-table-card .dt-paging,
+.leads-table-card .dt-paging {
   display: flex;
   align-items: center;
   gap: 4px
@@ -1113,12 +1130,107 @@ textarea.in {
   opacity: .45
 }
 
+.leads-table-card .dt-paging .dt-paging-button {
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0 1px;
+  padding: 5px 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: var(--ink) !important
+}
+
+.leads-table-card .dt-paging .dt-paging-button.current {
+  border-color: var(--brown) !important;
+  background: var(--brown) !important;
+  color: #fff !important
+}
+
+.leads-table-card .dt-paging .dt-paging-button:hover:not(.disabled) {
+  border-color: var(--gold) !important;
+  background: #fbf5e8 !important;
+  color: var(--brown) !important
+}
+
+.leads-table-card .dt-paging .dt-paging-button.disabled {
+  opacity: .45
+}
+
 .clients-table-wrap {
   overflow-x: auto
 }
 
 .clients-table {
   min-width: 820px
+}
+
+.leads-table {
+  min-width: 1000px
+}
+
+.leads-table th {
+  padding: 12px 10px;
+  background: #fbf8f3;
+  color: #75695f;
+  font-size: 10px;
+  letter-spacing: .5px;
+  text-transform: uppercase
+}
+
+.leads-table td {
+  padding: 11px 10px;
+  border-bottom-color: #f0ebe4
+}
+
+.leads-table tbody tr:hover td {
+  background: #fcfaf7
+}
+
+.leads-table th:first-child,
+.leads-table td:first-child {
+  width: 38px;
+  text-align: center
+}
+
+.leads-column-picker {
+  position: relative
+}
+
+.leads-column-picker summary {
+  list-style: none
+}
+
+.leads-column-picker summary::-webkit-details-marker {
+  display: none
+}
+
+.leads-column-options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(43, 29, 20, .14)
+}
+
+.leads-column-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer
+}
+
+.leads-column-options label:hover {
+  background: #fbf8f3
 }
 
 .clients-table th {
@@ -1348,7 +1460,7 @@ textarea.in {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 16px;
+  /* padding: 16px; */
   margin-bottom: 16px
 }
 
@@ -1861,23 +1973,27 @@ tr.click:hover td {
     flex: 0 0 auto
   }
 
-  .clients-table-card .dt-layout-row {
+  .clients-table-card .dt-layout-row,
+  .leads-table-card .dt-layout-row {
     align-items: flex-start;
     flex-direction: column;
     padding: 12px
   }
 
-  .clients-table-card .dt-layout-cell {
+  .clients-table-card .dt-layout-cell,
+  .leads-table-card .dt-layout-cell {
     width: 100%;
     justify-content: space-between
   }
 
-  .clients-table-card .dt-search {
+  .clients-table-card .dt-search,
+  .leads-table-card .dt-search {
     justify-content: space-between;
     width: 100%
   }
 
-  .clients-table-card .dt-search input {
+  .clients-table-card .dt-search input,
+  .leads-table-card .dt-search input {
     width: min(220px, 58vw)
   }
 
