@@ -131,15 +131,35 @@ function renderDash() {
   const junk = cnt("junk");
   const hot = L.filter(l => l.next_followup && new Date(l.next_followup) <= new Date() && !["junk", "not_interested", "booked", "lost"].includes(l.status)).length;
   const kpi = (l, v, s = "") => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  const per = state.clients.filter(c => !state.client || c.id === state.client).map(c => {
-    const cl = L.filter(l => l.client_id === c.id), m = cl.length || 1, j = cl.filter(l => l.status === "junk").length;
-    const v = cl.filter(l => ["visit_scheduled", "visit_done", "booked"].includes(l.status)).length;
-    return `<tr><td><b>${esc(c.name)}</b></td><td>${cl.length}</td><td>${cl.filter(l => new Date(l.created_at).toDateString() === today).length}</td>
-      <td>${v} <span class="mute small">(${Math.round(v / m * 100)}%)</span></td><td>${cl.filter(l => l.status === "booked").length}</td>
-      <td style="width:170px"><div class="row"><div class="bar" style="flex:1"><i style="width:${j / m * 100}%;background:${j / m > .3 ? "var(--red)" : j / m > .15 ? "var(--amber)" : "var(--green)"}"></i></div><b class="small">${Math.round(j / m * 100)}%</b></div></td></tr>`;
-  }).join("");
+  const clients = state.clients.filter(c => !state.client || c.id === state.client).map(c => {
+    const leads = L.filter(l => l.client_id === c.id);
+    const visitCount = leads.filter(l => ["visit_scheduled", "visit_done", "booked"].includes(l.status)).length;
+    const bookedCount = leads.filter(l => l.status === "booked").length;
+    const junkCount = leads.filter(l => l.status === "junk").length;
+    const junkPercent = leads.length ? Math.round(junkCount / leads.length * 100) : 0;
+    const visitPercent = leads.length ? Math.round(visitCount / leads.length * 100) : 0;
+    const bookedPercent = leads.length ? Math.round(bookedCount / leads.length * 100) : 0;
+    const todayCount = leads.filter(l => new Date(l.created_at).toDateString() === today).length;
+    const junkColor = junkPercent > 30 ? "var(--red)" : junkPercent > 15 ? "var(--amber)" : "var(--green)";
+    return `<tr>
+      <td><div class="dashboard-client-name"><span class="dashboard-client-icon"><i class="fa-solid fa-building" aria-hidden="true"></i></span><b>${esc(c.name)}</b></div></td>
+      <td><b>${leads.length}</b><span class="dashboard-cell-caption">leads</span></td>
+      <td><b>${todayCount}</b><span class="dashboard-cell-caption">today</span></td>
+      <td><b>${visitCount}</b><span class="dashboard-cell-caption">${visitPercent}% of leads</span></td>
+      <td><b>${bookedCount}</b><span class="dashboard-cell-caption">${bookedPercent}% conversion</span></td>
+      <td><div class="dashboard-junk-metric"><div class="dashboard-junk-track"><i style="width:${junkPercent}%;background:${junkColor}"></i></div><b>${junkPercent}%</b></div><span class="dashboard-cell-caption">${junkCount} junk</span></td>
+    </tr>`;
+  });
   const order = ["new", "wa_sent", "wa_engaged", "contacted", "interested", "visit_scheduled", "visit_done", "booked", "not_interested", "junk"];
-  const max = Math.max(1, ...order.map(cnt));
+  const funnel = order.map(status => {
+    const count = cnt(status);
+    const percent = L.length ? Math.round(count / L.length * 100) : 0;
+    return `<div class="dashboard-funnel-item">
+      <div class="dashboard-funnel-label">${pill(status)}<span class="dashboard-funnel-share">${percent}%</span></div>
+      <div class="dashboard-funnel-track" role="progressbar" aria-label="${esc(STATUS[status].l)} share of leads" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%;background:${STATUS[status].c}"></i></div>
+      <b class="dashboard-funnel-count">${count}<span>leads</span></b>
+    </div>`;
+  }).join("");
   $("#view").innerHTML = `
   <div class="kpis">
     ${kpi("Total Leads", L.length, `${todayN} aaj aayi`)}
@@ -149,13 +169,26 @@ function renderDash() {
     ${kpi("Junk Ratio", Math.round(junk / n * 100) + "%", `${junk} junk leads → Meta ko bheje`)}
     ${kpi("🔥 Pending Calls", hot, "follow-up due / call-back")}
   </div>
-  <div class="grid2">
-    <div class="card"><h3>Client-wise Performance</h3>
-      <table><tr><th>Client</th><th>Leads</th><th>Today</th><th>Visits</th><th>Booked</th><th>Junk %</th></tr>${per || `<tr><td colspan=6 class="empty">No clients</td></tr>`}</table></div>
-    <div class="card"><h3>Lead Funnel</h3>
-      ${order.map(s => `<div class="funnel-row"><span>${pill(s)}</span><div class="bar"><i style="width:${cnt(s) / max * 100}%;background:${STATUS[s].c}"></i></div><b>${cnt(s)}</b></div>`).join("")}
-      <div class="mute small" style="margin-top:10px">Har status change Meta Conversions API ko jaata hai → Meta "Conversion Leads" se junk kam karta hai.</div>
-    </div>
+  <div class="dashboard-insights">
+    <section class="card dashboard-panel" aria-labelledby="clientPerformanceTitle">
+      <div class="dashboard-panel-heading">
+        <div><h2 id="clientPerformanceTitle">Client-wise Performance</h2><p>Lead activity and outcomes by client</p></div>
+        <span class="dashboard-panel-total">${clients.length} ${clients.length === 1 ? "client" : "clients"}</span>
+      </div>
+      <div class="dashboard-table-wrap"><table class="dashboard-client-table">
+        <thead><tr><th>Client</th><th>Leads</th><th>Today</th><th>Visits</th><th>Booked</th><th>Junk</th></tr></thead>
+        <tbody>${clients.length ? clients.join("") : `<tr><td colspan="6" class="empty">No clients to show</td></tr>`}</tbody>
+      </table></div>
+      <p class="dashboard-panel-note">Visit total includes scheduled visits, completed visits, and bookings.</p>
+    </section>
+    <section class="card dashboard-panel dashboard-funnel-panel" aria-labelledby="leadFunnelTitle">
+      <div class="dashboard-panel-heading">
+        <div><h2 id="leadFunnelTitle">Lead Funnel</h2><p>Current status across all leads</p></div>
+        <span class="dashboard-panel-total">${L.length} total</span>
+      </div>
+      <div class="dashboard-funnel-list">${funnel}</div>
+      <p class="dashboard-panel-note">Each bar shows that status as a share of all leads. Statuses show the latest stage, not cumulative progress.</p>
+    </section>
   </div>
   <div class="card"><h3>Junk Reasons (Meta ko feedback)</h3>
     ${(() => {
@@ -186,8 +219,8 @@ function renderLeads() {
       <summary class="btn ghost sm">Columns</summary>
       <div class="leads-column-options">${LEAD_TABLE_COLUMNS.map((column, index) => index === 0 ? "" : `<label><input type="checkbox" ${leadColumnVisibility[index] ? "checked" : ""} onchange="setLeadColumnVisible(${index},this.checked)"> ${column}</label>`).join("")}</div>
     </details>
-    <button class="btn ghost sm" onclick="exportCSV()">⬇ Excel/CSV</button>
-    <button class="btn gold sm" onclick="addLeadModal()">+ Add Lead</button>
+    <button class="btn ghost sm" onclick="exportCSV()"> Excel/CSV</button>
+    <button class="btn gold sm" onclick="addLeadModal()">Add Lead</button>
   </div>
   <div id="bulk"></div>
   <section class="card leads-table-card" aria-label="Leads table"><table id="ltable" class="leads-table"></table></section>`;
@@ -325,9 +358,9 @@ function renderFollow() {
   const open = l => !["junk", "not_interested", "booked", "lost"].includes(l.status);
   const due = state.leads.filter(l => open(l) && l.next_followup && new Date(l.next_followup) <= end).sort((a, b) => new Date(a.next_followup) - new Date(b.next_followup));
   const fresh = state.leads.filter(l => ["new", "wa_sent", "wa_engaged"].includes(l.status)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  const list = (arr, empty) => arr.length ? `<table>${arr.map(l => `<tr class="click" onclick="openLead('${l.id}')"><td><b>${esc(l.name || "—")}</b><div class="mute small">${esc(cName(l.client_id))} · ${esc(pName(l.project_id))}</div></td><td>${esc(l.phone || "")}</td><td>${pill(l.status)}</td><td class="small ${new Date(l.next_followup) < now ? "hot" : "mute"}">${l.next_followup ? fmt(l.next_followup) : fmt(l.created_at)}</td><td><a class="btn sm green" href="tel:+${l.phone}" onclick="event.stopPropagation()">📞 Call</a></td></tr>`).join("")}</table>` : `<div class="empty">${empty}</div>`;
-  $("#view").innerHTML = `<div class="card"><h3>🔥 Call-back / Follow-up due (${due.length})</h3>${list(due, "Sab follow-ups done 👍")}</div>
-    <div class="card"><h3>🆕 Fresh leads — abhi call nahi hua (${fresh.length})</h3>${list(fresh, "Koi fresh lead pending nahi")}</div>`;
+  const list = (arr, empty) => arr.length ? `<table>${arr.map(l => `<tr class="click" onclick="openLead('${l.id}')"><td><b>${esc(l.name || "—")}</b><div class="mute small">${esc(cName(l.client_id))} · ${esc(pName(l.project_id))}</div></td><td>${esc(l.phone || "")}</td><td>${pill(l.status)}</td><td class="small ${new Date(l.next_followup) < now ? "hot" : "mute"}">${l.next_followup ? fmt(l.next_followup) : fmt(l.created_at)}</td><td><a class="btn sm green" href="tel:+${l.phone}" onclick="event.stopPropagation()">Call</a></td></tr>`).join("")}</table>` : `<div class="empty">${empty}</div>`;
+  $("#view").innerHTML = `<div class="card"><h3> Call-back / Follow-up due (${due.length})</h3>${list(due, "Sab follow-ups done ")}</div>
+    <div class="card"><h3> Fresh leads — abhi call nahi hua (${fresh.length})</h3>${list(fresh, "Koi fresh lead pending nahi")}</div>`;
 }
 
 /* ---------------- LEAD DRAWER ---------------- */
@@ -339,9 +372,9 @@ async function openLead(id) {
   <div class="dh">
     <div style="flex:1"><div style="font-size:18px;font-weight:700">${esc(l.name || "Unknown")} ${pill(l.status)}</div>
       <div class="mute small">${esc(cName(l.client_id))} · ${l.source === "meta" ? "Meta Lead Ad" : esc(l.source)} · ${fmt(l.created_at)}</div></div>
-    <a class="btn green" href="tel:+${esc(l.phone)}">📞 Call</a>
+    <a class="btn green" href="tel:+${esc(l.phone)}"> Call</a>
     <a class="btn ghost" target="_blank" href="https://wa.me/${esc(l.phone)}">WA</a>
-    ${isA ? `<button class="btn red sm" onclick="delLead('${l.id}')">🗑 Delete</button>` : ""}
+    ${isA ? `<button class="btn red sm" onclick="delLead('${l.id}')"> Delete</button>` : ""}
     <button class="btn ghost" onclick="closeDrawer()">✕</button>
   </div>
   <div class="db">
@@ -451,7 +484,7 @@ async function renderVisits() {
      <div class="kpi"><div class="l">Upcoming (scheduled)</div><div class="v">${vs.filter(v => v.status === "scheduled" && v.visit_date >= todayISO).length}</div></div>
      <div class="kpi"><div class="l">WhatsApp se book</div><div class="v">${vs.filter(v => v.booked_via === "whatsapp").length}</div></div>
      <div class="kpi"><div class="l">Visit done</div><div class="v">${vs.filter(v => v.status === "done").length}</div></div></div>
-   ${Object.keys(by).sort().map(d => `<div class="visit-day"><h4>${d === todayISO ? "🟢 TODAY — " : ""}${fmtD(d)}</h4>${by[d].map(v => `
+   ${Object.keys(by).sort().map(d => `<div class="visit-day"><h4>${d === todayISO ? " TODAY — " : ""}${fmtD(d)}</h4>${by[d].map(v => `
      <div class="vcard"><div class="time">${esc(v.visit_time || "")}</div>
        <div style="flex:1;cursor:pointer" onclick="openLead('${v.lead_id}')"><b>${esc(v.lc_leads?.name || "—")}</b> <span class="mute small">${esc(v.lc_leads?.phone || "")}</span>
        <div class="small mute">${esc(cName(v.client_id))} · ${esc(pName(v.project_id))} · via ${esc(v.booked_via)} · ${esc(tName(v.lc_leads?.assigned_to))}</div></div>
