@@ -13,6 +13,9 @@ const CAPI_MAP = { new: "Lead", wa_engaged: "wa_engaged", contacted: "contacted"
 const state = { token: null, me: null, clients: [], projects: [], team: [], leads: [], client: "", page: "dashboard", sel: new Set(), f: { status: "", q: "", date: "", tc: "" } };
 let clientsDataTable = null;
 let leadsDataTable = null;
+let followupsDataTables = [];
+let visitsDataTable = null;
+let teamDataTable = null;
 const LEAD_TABLE_COLUMNS = ["Selection", "Lead", "Phone", "Client / Project", "Campaign / Ad", "Status", "Telecaller", "Aayi"];
 const leadColumnVisibility = LEAD_TABLE_COLUMNS.map(() => true);
 
@@ -110,6 +113,9 @@ function go(p) { state.page = p; state.sel.clear(); document.querySelectorAll("#
 async function refresh() {
   destroyClientsDataTable();
   destroyLeadsDataTable();
+  destroyFollowupsDataTables();
+  destroyVisitsDataTable();
+  destroyTeamDataTable();
   const titles = { dashboard: "Dashboard", leads: "Leads", followups: "Aaj ke Follow-ups", visits: "Site Visits", clients: "Clients & Projects", team: "Team", setup: "Setup Guide" };
   $("#pageTitle").textContent = titles[state.page];
   $("#view").innerHTML = `<div class="empty">Loading…</div>`;
@@ -358,9 +364,73 @@ function renderFollow() {
   const open = l => !["junk", "not_interested", "booked", "lost"].includes(l.status);
   const due = state.leads.filter(l => open(l) && l.next_followup && new Date(l.next_followup) <= end).sort((a, b) => new Date(a.next_followup) - new Date(b.next_followup));
   const fresh = state.leads.filter(l => ["new", "wa_sent", "wa_engaged"].includes(l.status)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  const list = (arr, empty) => arr.length ? `<table>${arr.map(l => `<tr class="click" onclick="openLead('${l.id}')"><td><b>${esc(l.name || "—")}</b><div class="mute small">${esc(cName(l.client_id))} · ${esc(pName(l.project_id))}</div></td><td>${esc(l.phone || "")}</td><td>${pill(l.status)}</td><td class="small ${new Date(l.next_followup) < now ? "hot" : "mute"}">${l.next_followup ? fmt(l.next_followup) : fmt(l.created_at)}</td><td><a class="btn sm green" href="tel:+${l.phone}" onclick="event.stopPropagation()">Call</a></td></tr>`).join("")}</table>` : `<div class="empty">${empty}</div>`;
-  $("#view").innerHTML = `<div class="card"><h3> Call-back / Follow-up due (${due.length})</h3>${list(due, "Sab follow-ups done ")}</div>
-    <div class="card"><h3> Fresh leads — abhi call nahi hua (${fresh.length})</h3>${list(fresh, "Koi fresh lead pending nahi")}</div>`;
+  const overdue = due.filter(l => new Date(l.next_followup) < now).length;
+  const rows = leads => leads.map(l => {
+    const followup = l.next_followup ? new Date(l.next_followup) : new Date(l.created_at);
+    const overdueClass = l.next_followup && followup < now ? "is-overdue" : "";
+    return `<tr class="click" data-lead-id="${esc(l.id)}">
+      <td><div class="followup-lead-name"><b>${esc(l.name || "—")}</b><span>${esc(cName(l.client_id))} · ${esc(pName(l.project_id))}</span></div></td>
+      <td>${esc(l.phone || "—")}</td>
+      <td>${pill(l.status)}</td>
+      <td class="${overdueClass}" data-order="${followup.getTime()}">${fmt(followup)}</td>
+      <td><a class="btn sm green" href="tel:+${esc(l.phone || "")}" aria-label="Call ${esc(l.name || l.phone || "lead")}"><i class="fa-solid fa-phone" aria-hidden="true"></i><span>Call</span></a></td>
+    </tr>`;
+  }).join("");
+  $("#view").innerHTML = `
+    <section class="followups-page">
+      <div class="kpis followups-summary">
+        <div class="kpi"><div class="l">Follow-ups due today</div><div class="v">${due.length}</div><div class="s">Scheduled for today or earlier</div></div>
+        <div class="kpi"><div class="l">Overdue</div><div class="v">${overdue}</div><div class="s">Needs attention</div></div>
+        <div class="kpi"><div class="l">Fresh leads</div><div class="v">${fresh.length}</div><div class="s">New, WhatsApp sent or replied</div></div>
+      </div>
+      <section class="card ops-table-card followups-panel" aria-labelledby="dueFollowupsTitle">
+        <div class="page-section-heading"><div><h2 id="dueFollowupsTitle">Due follow-ups</h2><p>Leads with a follow-up scheduled by the end of today</p></div><span class="page-count-badge is-amber">${due.length} due</span></div>
+        <div class="page-table-wrap"><table id="dueFollowupsTable" class="page-data-table followups-table">
+          <thead><tr><th>Lead / Client</th><th>Phone</th><th>Status</th><th>Follow-up time</th><th>Action</th></tr></thead>
+          <tbody>${rows(due)}</tbody>
+        </table></div>
+      </section>
+      <section class="card ops-table-card followups-panel" aria-labelledby="freshLeadsTitle">
+        <div class="page-section-heading"><div><h2 id="freshLeadsTitle">Fresh leads to contact</h2><p>New and WhatsApp leads that may need a first call</p></div><span class="page-count-badge is-blue">${fresh.length} fresh</span></div>
+        <div class="page-table-wrap"><table id="freshLeadsTable" class="page-data-table followups-table">
+          <thead><tr><th>Lead / Client</th><th>Phone</th><th>Status</th><th>Received</th><th>Action</th></tr></thead>
+          <tbody>${rows(fresh)}</tbody>
+        </table></div>
+      </section>
+    </section>`;
+  initFollowupsDataTable("#dueFollowupsTable", [[3, "asc"]], "follow-up");
+  initFollowupsDataTable("#freshLeadsTable", [[3, "desc"]], "fresh lead");
+}
+
+function initFollowupsDataTable(selector, order, label) {
+  const table = new DataTable(selector, {
+    autoWidth: false,
+    pageLength: 10,
+    lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
+    order,
+    pagingType: "simple_numbers",
+    columnDefs: [{ targets: 4, orderable: false, searchable: false }],
+    language: {
+      search: "Search:",
+      searchPlaceholder: `Search ${label}...`,
+      lengthMenu: "Show _MENU_",
+      info: "Showing _START_ to _END_ of _TOTAL_",
+      infoEmpty: "No entries to show",
+      infoFiltered: "(filtered from _MAX_ total)",
+      zeroRecords: "No matching leads",
+      emptyTable: "Nothing to show here"
+    }
+  });
+  followupsDataTables.push(table);
+  table.table().node().addEventListener("click", event => {
+    if (event.target.closest("a, button, input, select")) return;
+    const row = event.target.closest("tr[data-lead-id]");
+    if (row) openLead(row.dataset.leadId);
+  });
+}
+function destroyFollowupsDataTables() {
+  followupsDataTables.forEach(table => table.destroy());
+  followupsDataTables = [];
 }
 
 /* ---------------- LEAD DRAWER ---------------- */
@@ -474,23 +544,75 @@ async function saveNewLead() {
 
 /* ---------------- VISITS ---------------- */
 async function renderVisits() {
+  destroyVisitsDataTable();
   const from = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   const j = await api("visits", { from, to, client_id: state.client || undefined });
-  const by = {}; (j.visits || []).forEach(v => (by[v.visit_date] = by[v.visit_date] || []).push(v));
   const todayISO = new Date().toISOString().slice(0, 10);
   const vs = j.visits || [];
-  $("#view").innerHTML = `<div class="kpis">
-     <div class="kpi"><div class="l">Aaj ki visits</div><div class="v">${(by[todayISO] || []).filter(v => v.status === "scheduled").length}</div></div>
-     <div class="kpi"><div class="l">Upcoming (scheduled)</div><div class="v">${vs.filter(v => v.status === "scheduled" && v.visit_date >= todayISO).length}</div></div>
-     <div class="kpi"><div class="l">WhatsApp se book</div><div class="v">${vs.filter(v => v.booked_via === "whatsapp").length}</div></div>
-     <div class="kpi"><div class="l">Visit done</div><div class="v">${vs.filter(v => v.status === "done").length}</div></div></div>
-   ${Object.keys(by).sort().map(d => `<div class="visit-day"><h4>${d === todayISO ? " TODAY — " : ""}${fmtD(d)}</h4>${by[d].map(v => `
-     <div class="vcard"><div class="time">${esc(v.visit_time || "")}</div>
-       <div style="flex:1;cursor:pointer" onclick="openLead('${v.lead_id}')"><b>${esc(v.lc_leads?.name || "—")}</b> <span class="mute small">${esc(v.lc_leads?.phone || "")}</span>
-       <div class="small mute">${esc(cName(v.client_id))} · ${esc(pName(v.project_id))} · via ${esc(v.booked_via)} · ${esc(tName(v.lc_leads?.assigned_to))}</div></div>
-       <span class="pill" style="background:#f1ece4">${esc(v.status)}</span>
-       ${v.status === "scheduled" ? `<button class="btn sm green" onclick="visitSt('${v.id}','done')">✓ Done</button><button class="btn sm ghost" onclick="visitSt('${v.id}','no_show')">No-show</button>` : ""}
-     </div>`).join("")}</div>`).join("") || `<div class="empty">Koi site visit scheduled nahi</div>`}`;
+  const todayVisits = vs.filter(v => v.status === "scheduled" && v.visit_date === todayISO).length;
+  const upcoming = vs.filter(v => v.status === "scheduled" && v.visit_date >= todayISO).length;
+  const rows = vs.map(v => {
+    const visitStatus = String(v.status || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    const visitStatusLabel = v.status === "no_show" ? "No-show" : v.status || "—";
+    return `<tr data-visit-id="${esc(v.id)}" data-lead-id="${esc(v.lead_id)}">
+      <td data-order="${esc(v.visit_date || "")}">${esc(fmtD(v.visit_date))}${v.visit_date === todayISO ? `<span class="visit-today-tag">Today</span>` : ""}</td>
+      <td>${esc(v.visit_time || "—")}</td>
+      <td><div class="visit-lead-name"><b>${esc(v.lc_leads?.name || "—")}</b><span>${esc(v.lc_leads?.phone || "")}</span></div></td>
+      <td><div class="visit-project-name"><b>${esc(pName(v.project_id))}</b><span>${esc(cName(v.client_id))}</span></div></td>
+      <td>${esc(tName(v.lc_leads?.assigned_to))}</td>
+      <td><span class="visit-status is-${visitStatus}">${esc(visitStatusLabel)}</span></td>
+      <td>${v.status === "scheduled" ? `<div class="visit-row-actions">
+        <button type="button" class="btn sm green" data-visit-action="done" data-visit-id="${esc(v.id)}"><i class="fa-solid fa-check" aria-hidden="true"></i><span>Done</span></button>
+        <button type="button" class="btn sm ghost" data-visit-action="no_show" data-visit-id="${esc(v.id)}">No-show</button>
+      </div>` : `<span class="visit-action-complete"><i class="fa-solid fa-check" aria-hidden="true"></i> Updated</span>`}</td>
+    </tr>`;
+  }).join("");
+  $("#view").innerHTML = `<section class="visits-page">
+    <div class="kpis visits-summary">
+      <div class="kpi"><div class="l">Today</div><div class="v">${todayVisits}</div><div class="s">Scheduled for today</div></div>
+      <div class="kpi"><div class="l">Upcoming</div><div class="v">${upcoming}</div><div class="s">Scheduled through the next 30 days</div></div>
+      <div class="kpi"><div class="l">Booked on WhatsApp</div><div class="v">${vs.filter(v => v.booked_via === "whatsapp").length}</div><div class="s">Visits sourced from WhatsApp</div></div>
+      <div class="kpi"><div class="l">Completed</div><div class="v">${vs.filter(v => v.status === "done").length}</div><div class="s">Visit marked done</div></div>
+    </div>
+    <section class="card ops-table-card visits-panel" aria-labelledby="visitsTableTitle">
+      <div class="page-section-heading"><div><h2 id="visitsTableTitle">Site visit schedule</h2><p>Appointments from the last 3 days through the next 30 days</p></div><span class="page-count-badge">${vs.length} visits</span></div>
+      <div class="page-table-wrap"><table id="visitsTable" class="page-data-table visits-table">
+        <thead><tr><th>Date</th><th>Time</th><th>Lead</th><th>Project / Client</th><th>Telecaller</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>
+  </section>`;
+  visitsDataTable = new DataTable("#visitsTable", {
+    autoWidth: false,
+    pageLength: 10,
+    lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
+    order: [[0, "asc"]],
+    pagingType: "simple_numbers",
+    columnDefs: [{ targets: 6, orderable: false, searchable: false }],
+    language: {
+      search: "Search visits:",
+      searchPlaceholder: "Lead, project, telecaller...",
+      lengthMenu: "Show _MENU_",
+      info: "Showing _START_ to _END_ of _TOTAL_ visits",
+      infoEmpty: "No visits to show",
+      infoFiltered: "(filtered from _MAX_ total visits)",
+      zeroRecords: "No visits match your search",
+      emptyTable: "No site visits in this date range"
+    }
+  });
+  $("#visitsTable").addEventListener("click", event => {
+    const action = event.target.closest("[data-visit-action]");
+    if (action) {
+      visitSt(action.dataset.visitId, action.dataset.visitAction);
+      return;
+    }
+    if (event.target.closest("a, button, input, select")) return;
+    const row = event.target.closest("tr[data-lead-id]");
+    if (row) openLead(row.dataset.leadId);
+  });
+}
+function destroyVisitsDataTable() {
+  if (visitsDataTable) { visitsDataTable.destroy(); visitsDataTable = null; }
 }
 async function visitSt(id, status) { await api("update_visit", { id, status }); toast(status === "done" ? "Visit done → Meta ko 'site_visit_done'" : "Updated"); renderVisits() }
 
@@ -686,12 +808,63 @@ async function reloadMeta() { const j = await api("bootstrap"); Object.assign(st
 
 /* ---------------- TEAM ---------------- */
 function renderTeam() {
-  $("#view").innerHTML = `<section class="team-page"><div class="row" style="margin-bottom:12px"><span class="mute">Nayi Meta lead automatically us telecaller ko jaati hai jiske paas sabse kam open leads hai.</span><span style="flex:1"></span><button class="btn gold sm" onclick="teamModal()">+ Add Member</button></div>
-  <div class="card"><table><tr><th>Name</th><th>Phone</th><th>Role</th><th>Clients</th><th>Open leads</th><th></th></tr>
-  ${state.team.map(t => `<tr><td><b>${esc(t.name)}</b> ${t.active === false ? '<span class="mute small">(inactive)</span>' : ""}</td><td>${esc(t.phone || "")}</td><td>${t.role}</td>
-    <td class="small">${t.client_ids?.length ? t.client_ids.map(cName).map(esc).join(", ") : "All"}</td>
-    <td>${state.leads.filter(l => l.assigned_to === t.id && !["junk", "not_interested", "booked", "lost"].includes(l.status)).length || "—"}</td>
-    <td><button class="btn ghost sm" onclick="teamModal('${t.id}')">Edit</button></td></tr>`).join("")}</table></div></section>`;
+  destroyTeamDataTable();
+  const active = state.team.filter(t => t.active !== false).length;
+  const telecallers = state.team.filter(t => t.role === "telecaller" && t.active !== false).length;
+  const assignedOpenLeads = state.leads.filter(l => l.assigned_to && !["junk", "not_interested", "booked", "lost"].includes(l.status)).length;
+  const rows = state.team.map(t => {
+    const openLeads = state.leads.filter(l => l.assigned_to === t.id && !["junk", "not_interested", "booked", "lost"].includes(l.status)).length;
+    const clients = t.client_ids?.length ? t.client_ids.map(cName).map(esc).join(", ") : "All clients";
+    return `<tr>
+      <td><div class="team-member-name"><span class="team-member-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span><b>${esc(t.name)}</b></div></td>
+      <td>${esc(t.phone || "—")}</td>
+      <td><span class="team-role-badge ${t.role === "admin" ? "is-admin" : "is-telecaller"}">${esc(t.role)}</span></td>
+      <td class="team-client-cell">${clients}</td>
+      <td data-order="${openLeads}"><span class="team-lead-count ${openLeads ? "has-leads" : ""}">${openLeads}</span></td>
+      <td><span class="team-status-badge ${t.active === false ? "is-inactive" : "is-active"}"><i class="fa-solid ${t.active === false ? "fa-circle-minus" : "fa-circle-check"}" aria-hidden="true"></i>${t.active === false ? "Inactive" : "Active"}</span></td>
+      <td><button type="button" class="btn ghost sm" onclick="teamModal('${esc(t.id)}')" aria-label="Edit ${esc(t.name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit</span></button></td>
+    </tr>`;
+  }).join("");
+  $("#view").innerHTML = `<section class="team-page">
+    <div class="page-intro team-page-intro">
+      <div><h2>Team members</h2><p>Nayi Meta lead automatically us telecaller ko jaati hai jiske paas sabse kam open leads hai.</p></div>
+      <button type="button" class="btn gold" onclick="teamModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Add member</span></button>
+    </div>
+    <div class="kpis team-summary">
+      <div class="kpi"><div class="l">Team members</div><div class="v">${state.team.length}</div><div class="s">Admins and telecallers</div></div>
+      <div class="kpi"><div class="l">Active members</div><div class="v">${active}</div><div class="s">Can access the workspace</div></div>
+      <div class="kpi"><div class="l">Active telecallers</div><div class="v">${telecallers}</div><div class="s">Available for lead assignment</div></div>
+      <div class="kpi"><div class="l">Assigned open leads</div><div class="v">${assignedOpenLeads}</div><div class="s">Across the current lead list</div></div>
+    </div>
+    <section class="card ops-table-card team-table-card" aria-labelledby="teamTableTitle">
+      <div class="page-section-heading"><div><h2 id="teamTableTitle">Member directory</h2><p>Roles, client access, workload and account status</p></div><span class="page-count-badge">${state.team.length} members</span></div>
+      <div class="page-table-wrap"><table id="teamTable" class="page-data-table team-table">
+        <thead><tr><th>Member</th><th>Phone</th><th>Role</th><th>Client access</th><th>Open leads</th><th>Account</th><th>Action</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>
+  </section>`;
+  teamDataTable = new DataTable("#teamTable", {
+    autoWidth: false,
+    pageLength: 10,
+    lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
+    order: [[0, "asc"]],
+    pagingType: "simple_numbers",
+    columnDefs: [{ targets: 6, orderable: false, searchable: false }],
+    language: {
+      search: "Search team:",
+      searchPlaceholder: "Name, phone, role, client...",
+      lengthMenu: "Show _MENU_",
+      info: "Showing _START_ to _END_ of _TOTAL_ members",
+      infoEmpty: "No team members to show",
+      infoFiltered: "(filtered from _MAX_ total members)",
+      zeroRecords: "No team members match your search",
+      emptyTable: "No team members yet"
+    }
+  });
+}
+function destroyTeamDataTable() {
+  if (teamDataTable) { teamDataTable.destroy(); teamDataTable = null; }
 }
 function teamModal(id) {
   const t = state.team.find(x => x.id === id) || { role: "telecaller", client_ids: [], active: true };
